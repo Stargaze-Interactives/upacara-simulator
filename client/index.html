@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upacara Simulator — Stargaze Interactives</title>
+</head>
+<body>
+  <noscript>Aktifkan JavaScript untuk memainkan game ini.</noscript>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="menu" class="screen">
+    <div class="menu-card">
+      <p class="studio">STARGAZE INTERACTIVES</p>
+      <p class="presents">Presents</p>
+      <h1>UPACARA SIMULATOR</h1>
+      <p class="creator">Created by Harvey Jeremy</p>
+      <label for="username">Nama tampilan</label>
+      <input id="username" maxlength="20" autocomplete="off" placeholder="3–20 karakter" />
+      <button id="create">Buat sesi baru</button>
+      <p class="or">atau gabung dengan kode</p>
+      <input id="code" maxlength="6" autocomplete="off" placeholder="KODE SESI" style="text-transform:uppercase" />
+      <button id="join" class="secondary">Gabung sesi</button>
+      <button id="resume" class="secondary hidden"></button>
+      <p id="menu-error" class="error" role="alert"></p>
+      <p id="conn-status" class="status"></p>
+      <p class="credit">Developed by Stargaze Interactives · Independent browser-based multiplayer game.</p>
+    </div>
+  </div>
+
+  <div id="lobby" class="screen hidden">
+    <div class="menu-card wide">
+      <h2>Lobi Upacara</h2>
+      <div class="code-row">Kode sesi: <b id="lobby-code"></b> <button id="copy-code" class="mini secondary">Salin</button></div>
+      <p id="lobby-conn" class="status"></p>
+      <div class="avatar-row"><span>Karakter</span><button id="avatar-siswa" class="mini secondary">Putra</button><button id="avatar-siswi" class="mini secondary">Putri</button></div>
+      <div id="lobby-roles"></div>
+      <p class="status">* wajib diisi pemain. Peran lain yang kosong dijalankan AI.</p>
+      <h3>Pemain (<span id="lobby-count"></span>)</h3>
+      <ul id="lobby-players"></ul>
+      <p id="lobby-hint" class="status"></p>
+      <p id="lobby-error" class="error" role="alert"></p>
+      <button id="start">Mulai upacara</button>
+      <button id="leave" class="secondary">Keluar sesi</button>
+      <button id="close" class="secondary hidden">Tutup sesi (owner)</button>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <span id="hud-conn" class="dot off"></span><b id="hud-me"></b><span id="hud-role"></span>
+      <span id="hud-players"></span><span id="hud-status"></span>
+      <button id="open-settings">Pengaturan</button>
+    </div>
+    <div class="stage-panel">
+      <div id="stage-title"></div>
+      <div id="stage-instr"></div>
+      <div id="stage-time"></div>
+      <div id="stage-bar"></div>
+      <div class="hud-btns">
+        <button id="btn-next" class="hidden">Lanjut</button>
+        <button id="btn-pause" class="secondary hidden">Jeda</button>
+        <button id="btn-resume" class="hidden">Lanjutkan</button>
+        <button id="btn-reset" class="secondary hidden">Hentikan &amp; ke lobi</button>
+      </div>
+    </div>
+    <div class="hud-controls">Seret mouse: putar kamera · Roda: zoom · Esc: pengaturan</div>
+  </div>
+
+  <div id="puzzle" class="hidden" role="dialog" aria-labelledby="pz-title">
+    <h2 id="pz-title">Pembukaan UUD 1945</h2>
+    <p id="pz-info"></p>
+    <ol id="pz-list"></ol>
+    <div class="pz-foot"><p id="pz-msg" role="status"></p>
+    <div class="pz-btns"><button id="pz-check">Periksa urutan</button><button id="pz-hide" class="secondary">Sembunyikan</button></div></div>
+  </div>
+  <button id="pz-show" class="hidden">Buka susunan alinea</button>
+
+  <div id="toasts"></div>
+
+  <div id="settings" class="screen hidden">
+    <div class="menu-card">
+      <h2>Pengaturan</h2>
+      <label for="gfx">Kualitas grafik</label>
+      <select id="gfx"><option value="low">Rendah</option><option value="medium" selected>Sedang</option><option value="high">Tinggi</option></select>
+      <label for="sens">Sensitivitas mouse</label>
+      <input id="sens" type="range" min="0.3" max="2" step="0.1" value="1" />
+      <button id="resume-game">Kembali ke game</button>
+      <button id="quit-session" class="secondary">Keluar dari sesi</button>
+      <p class="credit">Developed by Stargaze Interactives<br/>Created by Harvey Jeremy</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
