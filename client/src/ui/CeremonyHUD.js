@@ -36,7 +36,7 @@ export class CeremonyHUD {
     $('hud-conn').title = conn === 'online' ? 'Terhubung' : 'Menyambung ulang…';
     if (status === 'completed') {
       $('stage-title').textContent = 'Upacara selesai';
-      $('stage-instr').textContent = 'Terima kasih. Owner atau Pemimpin Upacara dapat kembali ke lobi.';
+      $('stage-instr').textContent = 'Terima kasih sudah mengikuti upacara. Upacara Simulator — Created by Harvey Jeremy, Stargaze Interactives.';
       $('stage-time').textContent = '';
     } else {
       $('stage-title').textContent = `${view.number}/${view.total} · ${view.stage.label}`;
