@@ -1,0 +1,7 @@
+{
+  "name": "upacara-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test sql.test.js", "e2e": "node e2e/dua-pemain.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "^0.2.0", "playwright-core": "^1.50.0", "ws": "^8.18.0" }
+}
