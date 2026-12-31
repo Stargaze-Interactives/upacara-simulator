@@ -11,6 +11,7 @@ export class SessionClient {
     this.listeners = new Set();
     this._lastTick = 0;
     this._timers = [];
+    this.acts = new Map(); // user_id → aksi terakhir (sementara, hanya untuk tampilan)
   }
 
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -91,6 +92,7 @@ export class SessionClient {
     for (const [table, col] of [['sessions', 'id'], ['session_players', 'session_id'], ['ceremony_state', 'session_id']]) {
       ch = ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `${col}=eq.${id}` }, (ev) => (table === 'session_players' ? this._onPlayer(ev) : this._schedule()));
     }
+    ch = ch.on('broadcast', { event: 'act' }, ({ payload }) => this._onAct(payload));
     ch.subscribe((status) => {
       this._channelOk = status === 'SUBSCRIBED';
       if (status === 'SUBSCRIBED') { this.conn = 'online'; this.syncClock().catch(() => {}); this.refetch(); }
@@ -98,6 +100,15 @@ export class SessionClient {
     });
     this.channel = ch;
   }
+
+  /** Aksi pemain lain. Data dari jaringan: periksa bentuknya sebelum dipakai. */
+  _onAct(a) {
+    if (!a || !Number.isInteger(a.idx) || !this.data.players.some((p) => p.user_id === a.uid) || a.uid === this.userId) return;
+    const old = this.acts.get(a.uid), pulls = Math.min(60, Math.max(0, Number(a.pulls) || 0));
+    const more = old?.idx === a.idx && pulls > old.pulls;
+    this.acts.set(a.uid, { idx: a.idx, done: a.done === true, pulls, at: more || old?.idx !== a.idx ? Date.now() : old.at });
+  }
+  sendAct(a) { if (this._channelOk) this.channel.send({ type: 'broadcast', event: 'act', payload: { uid: this.userId, idx: a.idx, done: a.done, pulls: a.pulls } })?.catch?.(() => {}); }
 
   heartbeat() { rpc('heartbeat', { p_session: this.sessionId }).catch(() => {}); }
 
