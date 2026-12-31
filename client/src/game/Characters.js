@@ -9,14 +9,14 @@ const NAVY = 0x18233f, WHITE = 0xeeeeec, BLACK = 0x0d0d0e;
 /** Seragam per peran: model, bagian yang dipakai, dan warnanya. */
 export const OUTFITS = {
   siswa: { model: 'siswa', hat: ['cap', 'brim'], bottom: NAVY, tie: NAVY, hatColor: NAVY },
-  siswi: { model: 'siswi', hat: [], bottom: NAVY },
+  siswi: { model: 'siswi', hat: ['cap', 'brim'], bottom: NAVY, tie: NAVY, hatColor: NAVY },
   petugas: { model: 'siswa', hat: ['peci'], bottom: NAVY, tie: NAVY, hatColor: BLACK },
-  petugasPutri: { model: 'siswi', hat: ['peci'], bottom: NAVY, hatColor: BLACK },
+  petugasPutri: { model: 'siswi', hat: ['peci'], bottom: NAVY, tie: NAVY, hatColor: BLACK },
   pengibar: { model: 'siswa', hat: ['peci'], bottom: WHITE, hatColor: BLACK, scarf: true },
-  pengibarPutri: { model: 'siswi', hat: ['peci'], bottom: WHITE, hatColor: BLACK },
+  pengibarPutri: { model: 'siswi', hat: ['peci'], bottom: WHITE, hatColor: BLACK, scarf: true },
   pembina: { model: 'pembina', hat: ['peci'], bottom: 0x6b5a3e, shirt: 0xb39a6c, hatColor: BLACK },
 };
-const SOLID = { shoes: BLACK, socks: WHITE, belt: BLACK, buckle: 0xb99a4a, hair: 0x15100e, hijab: 0xf1f1f0 };
+const SOLID = { shoes: BLACK, socks: WHITE, belt: BLACK, buckle: 0xb99a4a, hair: 0x15100e, ribbon: NAVY };
 
 const models = {};
 let ready = null;

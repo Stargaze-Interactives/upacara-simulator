@@ -32,6 +32,8 @@ export class Game {
     if (this.mode === 'session') return;
     this.mode = 'session';
     this.cam.enabled = true;
+    this._graceUntil = performance.now() + 10000;
+    this._faceYaw = null; this._turnLeft = 0;
     this._snapCam = true;
     const s = this.ceremony.mySlot;
     this.cam.yaw = s ? s.yaw + Math.PI : 0; // kamera di belakang karakter
@@ -44,15 +46,27 @@ export class Game {
     this.env.setFlagRaise(1);
   }
 
-  /** Bila rata-rata di bawah 22 fps selama 6 detik, minta kualitas grafik diturunkan. */
+  /** Kamera ikut berputar saat karakter sendiri berganti arah hadap (mis. Pemimpin berbalik ke bendera). */
+  _followTurn(me, dt) {
+    const yaw = me.target?.yaw;
+    if (yaw == null) return;
+    if (this._faceYaw != null && yaw !== this._faceYaw) { const d = yaw - this._faceYaw; this._turnLeft += Math.atan2(Math.sin(d), Math.cos(d)); }
+    this._faceYaw = yaw;
+    const step = this._turnLeft * Math.min(1, dt * 2.2);
+    this.cam.yaw += step; this._turnLeft -= step;
+  }
+
+  /** Bila di bawah 22 fps selama dua kali 6 detik berturut-turut, minta kualitas diturunkan. Masa pemuatan awal tidak dihitung. */
   _watchSpeed() {
     const t = performance.now(), gap = t - (this._last ?? t); this._last = t;
-    if (gap > 1500 || document.hidden) { this._t0 = null; return; } // tab baru aktif lagi
+    this._graceUntil ??= t + 12000;
+    if (gap > 1500 || document.hidden || t < this._graceUntil) { this._t0 = null; this._slow = 0; return; }
     if (this._t0 == null) { this._t0 = t; this._n = 0; return; }
     this._n++;
     if (t - this._t0 < 6000) return;
     const fps = (this._n * 1000) / (t - this._t0); this._t0 = null; this.fps = fps;
-    if (fps < 22) this.onSlow?.();
+    this._slow = fps < 22 ? (this._slow || 0) + 1 : 0;
+    if (this._slow >= 2) { this._slow = 0; this.onSlow?.(); }
   }
 
   _loop() {
@@ -63,6 +77,7 @@ export class Game {
     if (this.mode === 'session') {
       this.ceremony.update(dt, this.sm.camera);
       const me = this.ceremony.get(this.ceremony.myId);
+      if (me) this._followTurn(me, dt);
       if (me) { this.cam.update(dt, me.position, this._snapCam); this._snapCam = false; }
     } else {
       const t = performance.now() / 1000 * 0.05;
