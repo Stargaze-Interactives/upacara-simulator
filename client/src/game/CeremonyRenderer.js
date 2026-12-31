@@ -1,5 +1,5 @@
 import { Player } from './Player.js';
-import { slotFor, poseFor, yawFor, flagRaise } from '../ceremony/engine.js';
+import { slotFor, poseWithAction, yawFor, flagRaise, pulledRaise } from '../ceremony/engine.js';
 
 const hash = (s) => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
 function outfitFor(e) {
@@ -60,14 +60,19 @@ export class CeremonyRenderer {
   }
 
   /** Dipanggil tiap frame dengan tampilan tahap dari engine. */
-  applyView(view, stages, done = false) {
+  applyView(view, stages, done = false, { acts = null, pullers = 0, pulls = 0 } = {}) {
     const key = view.stage.key;
     for (const c of this.chars.values()) {
-      c.player.pose = done ? 'stand' : poseFor(key, c.entry.role, c.i);
+      c.player.pose = done ? 'stand' : poseWithAction(key, c.entry, c.i, acts?.get(c.entry.id), pullers > 0);
       if (c.player.target) c.player.target.yaw = (done ? null : yawFor(key, c.entry.role)) ?? c.slot.yaw;
       if (c.player.folder) c.player.folder.visible = !done && key === 'pembacaan_teks' && c.player.walk < 0.1;
     }
-    this.env.setFlagRaise(flagRaise(key, view.stage.idx, stages, view.progress));
+    let up = flagRaise(key, view.stage.idx, stages, view.progress);
+    if (key === 'pengibaran' && pullers > 0 && !done) { // ditarik pemain: halus dan tidak pernah turun lagi
+      const goal = Math.max(this._up ?? 0, pulledRaise(view.progress, pulls, pullers));
+      up = this._up = (this._up ?? 0) + (goal - (this._up ?? 0)) * 0.07;
+    } else this._up = key === 'pengibaran' ? up : 0;
+    this.env.setFlagRaise(up);
   }
 
   get(id) { return this.chars.get(id)?.player ?? null; }

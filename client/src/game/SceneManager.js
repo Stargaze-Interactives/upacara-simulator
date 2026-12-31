@@ -9,6 +9,9 @@ export const QUALITY = {
 };
 export const SUN_DIR = new THREE.Vector3(0.52, 0.62, 0.58).normalize();
 
+/** HP/tablet: layar rapat, jadi resolusi 'Rendah' dinaikkan sedikit agar tidak buram. */
+export const TOUCH = matchMedia('(pointer: coarse)').matches;
+
 export class SceneManager {
   constructor(canvas) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -60,9 +63,10 @@ export class SceneManager {
   }
 
   resize() {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY[this.quality].pixelRatio));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Math.max(QUALITY[this.quality].pixelRatio, TOUCH ? 1.3 : 0)));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.fov = this.camera.aspect < 1 ? 64 : 50; // layar tegak: sudut pandang lebih lebar
     this.camera.updateProjectionMatrix();
   }
 
