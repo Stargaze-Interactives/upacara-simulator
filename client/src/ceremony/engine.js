@@ -60,8 +60,8 @@ export function buildRoster(players) {
   const pb = by('pembina')[0];
   push('pembina', pb, 0);
   push('pembaca', by('pembaca')[0], 0);
-  const pg = by('pengibar');
-  for (let i = 0; i < AI_SLOTS.pengibar; i++) push('pengibar', pg[i], i);
+  const pg = by('pengibar'), order = [1, 0, 2]; // pengibar manusia pertama berdiri di tengah, memegang tali
+  for (let i = 0; i < AI_SLOTS.pengibar; i++) push('pengibar', pg[order[i]], i);
   const ps = [...by('peserta'), ...sorted.filter((p) => !p.role_key)]; // tanpa peran → peserta
   ps.forEach((p, i) => push('peserta', p, i));
   for (let i = ps.length; i < MIN_FORMATION; i++) push('peserta', null, i);
@@ -90,6 +90,71 @@ export function poseFor(stageKey, role, indexInRole = 0) {
   if (stageKey === 'mengheningkan_cipta') return 'bow';
   if (stageKey === 'pembacaan_teks') return role === 'pembaca' ? 'read' : 'stand';
   return 'stand';
+}
+
+/** Tugas pemain pada tahap ini: tekan sekali ('pose') atau tarik tali mengikuti irama ('pull'). null = cukup menyimak. */
+export function actionFor(stageKey, role) {
+  const pose = (pose, label, done, hint) => ({ type: 'pose', pose, label, done, hint });
+  switch (stageKey) {
+    case 'menyiapkan_barisan':
+      return role === 'pemimpin' ? null : pose('stand', 'Siap!', 'Kamu sudah siap', 'Tekan bila kamu sudah siap di posisimu.');
+    case 'penghormatan':
+      return role === 'pembina' ? pose('salute', 'Balas hormat', 'Hormat dibalas', 'Balas penghormatan peserta upacara.') : pose('salute', 'Hormat!', 'Kamu memberi hormat', 'Beri hormat kepada Pembina Upacara.');
+    case 'laporan':
+      return role === 'pembina' ? pose('salute', 'Terima laporan', 'Laporan diterima', 'Terima laporan dari Pemimpin Upacara.') : null;
+    case 'pengibaran':
+      return role === 'pengibar' ? { type: 'pull', label: 'Tarik!', hint: 'Tekan saat lingkaran putih menyentuh tombol.' } : pose('salute', 'Hormat!', 'Kamu memberi hormat', 'Beri hormat kepada Bendera Merah Putih.');
+    case 'mengheningkan_cipta':
+      return pose('bow', 'Tundukkan kepala', 'Kamu mengheningkan cipta', 'Kenang jasa para pahlawan.');
+    default: return null;
+  }
+}
+
+/** Pose karakter. Manusia baru bergerak setelah menekan tombol; AI otomatis. act = aksi pemain itu di tahap ini (atau null). */
+export function poseWithAction(stageKey, entry, i, act, humanPull) {
+  const auto = poseFor(stageKey, entry.role, i);
+  if (entry.ai) return humanPull && auto === 'hoist' ? 'salute' : auto; // ada pengibar manusia: AI tengah tidak ikut menarik
+  const a = actionFor(stageKey, entry.role);
+  if (!a) return auto;
+  if (a.type === 'pull') return act?.pulling ? 'hoist' : 'stand';
+  return act?.done ? a.pose : 'stand';
+}
+
+export const PULL_BEAT_MS = 1200, PULLS_NEEDED = 18; // tarikan tepat per pengibar untuk sampai puncak (30 dtk ≈ 25 ketukan)
+/** Nilai satu tarikan: 1 = tepat irama, 0,5 = meleset. phase 0..1, ketukan di 0/1. */
+export const pullValue = (phase) => (Math.min(phase, 1 - phase) <= 0.2 ? 1 : 0.5);
+/** Tinggi bendera bila ditarik pemain. Tidak mendahului waktu, dan selalu dibantu sampai puncak menjelang tahap berakhir. */
+export function pulledRaise(progress, pulls, pullers) {
+  const help = progress < 0.8 ? progress * 0.35 : 0.28 + ((progress - 0.8) / 0.2) * 0.72;
+  return Math.min(1, Math.max(help, Math.min(progress + 0.1, pulls / (PULLS_NEEDED * Math.max(1, pullers)))));
+}
+
+/** Teks protokol (narator) untuk tiap tahap. names = nama pemain per peran (kosong bila AI). */
+export function narrationFor(stageKey, elapsedMs, names = {}, solved = false) {
+  const by = (role, text) => (names[role] ? `${text}: ${names[role]}` : '');
+  switch (stageKey) {
+    case 'persiapan':
+      if (elapsedMs < 3000) return ['Upacara bendera akan segera dimulai', 'Seluruh petugas dan peserta menuju tempat masing-masing'];
+      if (elapsedMs < 6500) return ['Pemimpin Upacara memasuki lapangan upacara', by('pemimpin', 'Pemimpin Upacara')];
+      return ['Pembina Upacara memasuki lapangan upacara', by('pembina', 'Pembina Upacara')];
+    case 'menyiapkan_barisan': return ['Pemimpin Upacara menyiapkan barisan', by('pemimpin', 'Pemimpin Upacara')];
+    case 'penghormatan': return ['Penghormatan umum kepada Pembina Upacara', 'Dipimpin oleh Pemimpin Upacara'];
+    case 'laporan': return ['Laporan Pemimpin Upacara kepada Pembina Upacara', 'Upacara bendera siap dimulai'];
+    case 'pengibaran': return ['Pengibaran Bendera Merah Putih', by('pengibar', 'Petugas pengibar') || 'Oleh petugas pengibar bendera'];
+    case 'mengheningkan_cipta': return ['Mengheningkan cipta', 'Dipimpin oleh Pembina Upacara'];
+    case 'pembacaan_teks': return ['Pembacaan Pembukaan Undang-Undang Dasar 1945', solved ? 'Susunan alinea sudah benar' : by('pembaca', 'Pembaca')];
+    case 'penutupan': return ['Upacara bendera selesai', 'Barisan dibubarkan'];
+    case 'selesai': return ['Upacara telah selesai', 'Terima kasih sudah mengikuti upacara'];
+    default: return null;
+  }
+}
+/** Tulisan tombol maju untuk pemberi aba-aba. */
+export const commandLabel = (stageKey, solved) => ({ menyiapkan_barisan: 'Siap, gerak!', laporan: 'Laporan selesai' }[stageKey] ?? (stageKey === 'pembacaan_teks' && !solved ? 'Lewati' : 'Lanjut'));
+
+/** Kode sesi dari link undangan (?kode=ABC123), atau null. */
+export function inviteCode(search) {
+  const c = (new URLSearchParams(search).get('kode') || '').trim().toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(c) ? c : null;
 }
 
 /** Arah hadap per tahap; null = arah bawaan slot. */

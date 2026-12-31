@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeView, missingRequiredRoles, buildRoster, slotFor, poseFor, yawFor, puzzleReader, moveItem, flagRaise, errorMessage } from './engine.js';
+import { computeView, missingRequiredRoles, buildRoster, slotFor, poseFor, yawFor, puzzleReader, moveItem, flagRaise, errorMessage, actionFor, poseWithAction, pullValue, pulledRaise, narrationFor, inviteCode } from './engine.js';
 
 const stages = [
   { idx: 0, key: 'persiapan', label: 'P', duration_ms: 10000 },
@@ -79,4 +79,27 @@ test('pose & arah hadap: hormat saat pengibaran, menunduk, membaca', () => {
   assert.equal(poseFor('pengibaran', 'peserta'), 'salute'); assert.equal(poseFor('pengibaran', 'pengibar', 1), 'hoist');
   assert.equal(poseFor('mengheningkan_cipta', 'peserta'), 'bow'); assert.equal(poseFor('pembacaan_teks', 'pembaca'), 'read');
   assert.equal(yawFor('pengibaran', 'pembina'), Math.PI); assert.equal(yawFor('persiapan', 'pemimpin'), null);
+});
+test('aksi: tiap tahap bersama punya tugas, manusia bergerak hanya setelah menekan', () => {
+  for (const role of ['pembina', 'pengibar', 'pembaca', 'peserta', 'pemimpin']) for (const k of ['penghormatan', 'pengibaran', 'mengheningkan_cipta']) assert.ok(actionFor(k, role), `${role} ${k}`);
+  assert.equal(actionFor('pengibaran', 'pengibar').type, 'pull'); assert.equal(actionFor('penutupan', 'peserta'), null);
+  const me = { role: 'peserta', ai: false }, ai = { role: 'peserta', ai: true }, haul = { role: 'pengibar', ai: false };
+  assert.equal(poseWithAction('penghormatan', me, 0, null, false), 'stand'); assert.equal(poseWithAction('penghormatan', me, 0, { done: true }, false), 'salute');
+  assert.equal(poseWithAction('penghormatan', ai, 0, null, false), 'salute'); assert.equal(poseWithAction('mengheningkan_cipta', me, 0, { done: true }, false), 'bow');
+  assert.equal(poseWithAction('pengibaran', haul, 1, { pulling: true }, true), 'hoist'); assert.equal(poseWithAction('pengibaran', { role: 'pengibar', ai: true }, 1, null, true), 'salute');
+  assert.equal(poseWithAction('pembacaan_teks', { role: 'pembaca', ai: false }, 0, null, false), 'read');
+});
+test('pengibar manusia pertama memegang tali (posisi tengah)', () => {
+  const r = buildRoster([{ user_id: 'x', display_name: 'X', role_key: 'pengibar', joined_at: '2026-01-01T00:00:00Z' }]).filter((e) => e.role === 'pengibar');
+  assert.deepEqual(r.map((e) => e.ai), [true, false, true]);
+});
+test('tarikan: irama dinilai, bendera tidak mendahului waktu, tetap sampai puncak', () => {
+  assert.equal(pullValue(0.02), 1); assert.equal(pullValue(0.9), 1); assert.equal(pullValue(0.5), 0.5);
+  assert.ok(pulledRaise(1, 0, 1) > 0.9999); assert.ok(pulledRaise(0.5, 0, 1) < 0.2); assert.ok(pulledRaise(0.5, 60, 1) <= 0.6 + 1e-9);
+  assert.ok(pulledRaise(0.5, 9, 1) > pulledRaise(0.5, 4, 1)); assert.ok(pulledRaise(0.5, 9, 2) < pulledRaise(0.5, 9, 1));
+});
+test('narator & link undangan', () => {
+  assert.match(narrationFor('persiapan', 4000)[0], /Pemimpin Upacara memasuki lapangan/); assert.equal(narrationFor('pengibaran', 0)[0], 'Pengibaran Bendera Merah Putih');
+  assert.match(narrationFor('pembacaan_teks', 0, { pembaca: 'Cici' })[1], /Cici/); assert.equal(narrationFor('tak_dikenal', 0), null);
+  assert.equal(inviteCode('?kode=abc234'), 'ABC234'); assert.equal(inviteCode('?kode=<x>'), null); assert.equal(inviteCode(''), null);
 });
