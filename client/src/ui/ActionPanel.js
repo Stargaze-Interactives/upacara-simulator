@@ -48,7 +48,7 @@ export class ActionPanel {
     if (pull) this.btn.firstElementChild.style.transform = `scale(${1 + (1 - this.phase) * 0.8})`;
 
     const others = count && count.total > 1 && a?.type === 'pose' ? `${count.done} dari ${count.total} pemain sudah` : '';
-    const idle = key === 'laporan' && !commander ? 'Tetap sikap sempurna dan simak laporannya.' : key === 'menyiapkan_barisan' && commander ? (count?.total > 1 ? `${count.done} dari ${count.total} pemain sudah siap.` : 'Tekan bila barisan sudah siap.') : '';
+    const idle = key === 'laporan' && !commander ? 'Tetap sikap sempurna dan simak laporannya.' : key === 'menyiapkan_barisan' && commander ? (!solo && count?.total ? `${count.done} dari ${count.total} pemain sudah siap.` : 'Tekan bila barisan sudah siap.') : '';
     const hint = note?.text ?? (done ? others : a ? [a.hint, others].filter(Boolean).join(' ') : idle);
     this._text($('act-hint'), hint);
     $('act-hint').classList.toggle('hidden', !hint);
