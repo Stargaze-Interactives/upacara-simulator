@@ -1,5 +1,5 @@
 import { $, el } from './dom.js';
-import { ROLE_LABELS, ROLE_ORDER, STALE_MS, missingRequiredRoles } from '../ceremony/engine.js';
+import { ROLE_LABELS, ROLE_ORDER, STALE_MS, isSolo, missingRequiredRoles } from '../ceremony/engine.js';
 
 const CONN = { connecting: 'Menyambung…', online: 'Terhubung', reconnecting: 'Menyambung ulang…' };
 
@@ -32,7 +32,7 @@ export class Lobby {
     // Bangun ulang daftar hanya bila isinya berubah, supaya tombol tidak diganti saat sedang diklik.
     const on = (p, ms) => now - Date.parse(p.last_seen) < ms;
     const key = JSON.stringify([uid, session.owner_id, session.required_roles, roles.length, players.map((p) => [p.user_id, p.display_name, p.role_key, on(p, 45000), on(p, STALE_MS)])]);
-    if (key !== this.key) { this.key = key; this._lists(data, me, uid, on); }
+    if (key !== this.key) { this.key = key; this._lists(data, me, uid, on, isSolo(players, now)); }
 
     const missing = missingRequiredRoles(players, session.required_roles, now);
     $('start').classList.toggle('hidden', !canControl);
@@ -40,22 +40,23 @@ export class Lobby {
     $('close').classList.toggle('hidden', !isOwner);
     $('lobby-hint').textContent = missing.length
       ? `Belum bisa mulai. Peran wajib kosong/offline: ${missing.map((m) => ROLE_LABELS[m]).join(', ')}.`
+      : isSolo(players, now) ? 'Kamu main sendirian: bebas pilih peran apa saja, sisanya diisi AI. Kamu yang menekan "Lanjut".'
       : canControl ? 'Semua peran wajib terisi. Siap dimulai.' : 'Menunggu owner atau Pemimpin Upacara memulai.';
   }
 
-  _lists({ session, players, roles }, me, uid, on) {
+  _lists({ session, players, roles }, me, uid, on, solo) {
     const roleBox = $('lobby-roles'); roleBox.replaceChildren();
     for (const r of roles.slice().sort((a, b) => ROLE_ORDER.indexOf(a.key) - ROLE_ORDER.indexOf(b.key))) {
       const holders = players.filter((p) => p.role_key === r.key);
       const mine = me?.role_key === r.key;
       const active = holders.filter((h) => on(h, STALE_MS));
       const full = active.length >= r.max_count && !mine;
-      const required = session.required_roles.includes(r.key);
+      const required = !solo && session.required_roles.includes(r.key);
       roleBox.append(el('div', { class: 'role-row' },
         el('div', { class: 'role-info' },
           el('b', {}, r.label, required ? ' *' : ''),
           el('small', {}, ` ${holders.length}/${r.max_count}`),
-          el('div', { class: 'holders' }, holders.map((h) => h.display_name).join(', ') || (required ? 'Wajib diisi pemain' : r.key === 'pembaca' ? 'Kosong → alinea disusun pemain lain' : 'Kosong → diisi AI'))),
+          el('div', { class: 'holders' }, holders.map((h) => h.display_name).join(', ') || (required ? 'Wajib diisi pemain' : r.key === 'pembaca' ? (solo ? 'Kosong → alinea tetap kamu yang susun' : 'Kosong → alinea disusun pemain lain') : 'Kosong → diisi AI'))),
         mine
           ? el('button', { class: 'mini secondary', onclick: () => this.cb.onRelease() }, 'Lepas')
           : el('button', { class: 'mini', disabled: full, onclick: () => this.cb.onClaim(r.key) }, full ? 'Penuh' : 'Ambil')));
