@@ -55,5 +55,7 @@ try {
   await until(async () => (await Promise.all([a, b, c].map((p) => p.isVisible('#lobby')))).every(Boolean), 'kembali ke lobi'); step('selesai dan kembali ke lobi');
   await b.context().close(); await fake.exec(`update session_players set last_seen = now() - interval '5 minutes' where role_key = 'pemimpin'`);
   await until(async () => !(await a.isDisabled('.role-row:has(b:text-matches("^Pemimpin")) button')), 'peran Pemimpin bebas'); await claim(a, 'Pemimpin'); await until(async () => /Siap dimulai/.test(await text(a, '#lobby-hint')), 'lobi tidak macet'); step('Pemimpin menghilang: perannya bisa diambil, lobi tidak macet');
+  const d = await player('Solo'); await d.click('#create'); await vis(d, '#lobby'); await claim(d, 'Peserta'); await until(async () => /sendirian/.test(await text(d, '#lobby-hint')) && !(await d.isDisabled('#start')), 'solo boleh mulai'); await shot(d, 'solo-lobi');
+  await d.click('#start'); await vis(d, '#hud'); await until(async () => /Menyiapkan/.test(await title(d)), 'solo tahap 2'); await d.click('#btn-next'); await until(async () => /Penghormatan/.test(await title(d)), 'solo lanjut'); await shot(d, 'solo'); step('main sendirian sebagai peserta: mulai dan lanjut tanpa Pemimpin');
   assert.deepEqual(errors, []); step('tidak ada galat JavaScript'); console.log('Beban:', JSON.stringify(fake.stat));
 } catch (e) { console.error('GAGAL', e.message, errors); process.exitCode = 1; } finally { await browser.close(); web.kill(); fake.close(); setTimeout(() => process.exit(), 500); }

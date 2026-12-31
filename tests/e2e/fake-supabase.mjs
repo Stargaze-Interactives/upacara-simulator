@@ -11,7 +11,7 @@ export async function startFake(port) {
   await db.exec(`create role anon nologin; create role authenticated nologin; create schema auth;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
-  for (const f of ['0001_init.sql', '0002_minigame_dan_perbaikan.sql']) await db.exec(readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), 'utf8'));
+  for (const f of ['0001_init.sql', '0002_minigame_dan_perbaikan.sql', '0003_main_sendiri.sql']) await db.exec(readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), 'utf8'));
   const TABLES = ['sessions', 'session_players', 'ceremony_state'];
   await db.exec(TABLES.map((t) => `create function public.n_${t}() returns trigger language plpgsql security definer as $$ begin
     perform pg_notify('rt', json_build_object('t','${t}','e',tg_op,'new',case when tg_op='DELETE' then null else to_jsonb(new) end)::text); return null; end $$;
