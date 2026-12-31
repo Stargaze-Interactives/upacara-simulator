@@ -29,15 +29,20 @@ try {
   const a = await player('Ani'), b = await player('Beni', 125000), c = await player('Cici'); // jam laptop Beni maju 2 menit
   await a.click('#create'); await vis(a, '#lobby'); const code = await text(a, '#lobby-code'); assert.match(code, /^[A-Z0-9]{6}$/);
   await b.fill('#username', 'ani'); await b.fill('#code', code); await b.click('#join'); await until(async () => /sudah dipakai/.test(await text(b, '#menu-error')), 'nama kembar ditolak');
-  for (const [p, n] of [[b, 'Beni'], [c, 'Cici']]) { await p.fill('#username', n); await p.fill('#code', code); await p.click('#join'); await vis(p, '#lobby'); }
+  for (const [p, n] of [[b, 'Beni'], [c, 'Cici']]) { if (p === c) { await p.goto(`http://localhost:${WEB}/?kode=${code.toLowerCase()}`); assert.equal(await p.inputValue('#code'), code); assert.match(await text(p, '#invite'), new RegExp(code)); } await p.fill('#username', n); if (p === b) await p.fill('#code', code); await p.click('#join'); await vis(p, '#lobby'); }
+  assert.equal(new URL(c.url()).search, ''); step('link undangan mengisi kode sesi');
   await until(async () => (await text(a, '#lobby-count')) === '3', 'A melihat 3 pemain'); step('buat sesi, gabung, nama kembar ditolak');
   await claim(b, 'Pemimpin'); await until(async () => /Pemimpin/.test(await text(a, '#lobby-players')), 'peran terlihat di A'); await claim(c, 'Pembaca'); await c.click('#avatar-siswi');
   await until(async () => /Siap dimulai/.test(await text(b, '#lobby-hint')), 'Beni (jam maju) bisa mulai'); step('klaim peran; jam laptop salah tidak mengunci tombol Mulai'); await shot(a, 'lobi');
   await b.click('#start'); for (const p of [a, b, c]) await vis(p, '#hud'); step('mulai: semua pemain masuk upacara');
   const title = (p) => text(p, '#stage-title'), all = async (re, ps = [a, b, c]) => (await Promise.all(ps.map(title))).every((t) => re.test(t));
   await until(() => all(/Menyiapkan/), 'tahap otomatis maju di semua'); step('tahap otomatis maju bersamaan');
-  assert.equal(await c.isVisible('#btn-next'), false); await b.click('#btn-next'); let ms = await until(() => all(/Penghormatan/), 'sinkron Penghormatan'); step(`"Lanjut" terlihat di ketiga pemain dalam ${ms} ms`);
+  assert.equal(await c.isVisible('#btn-next'), false); assert.equal(await text(b, '#btn-next'), 'Siap, gerak!'); assert.equal(await b.isVisible('#btn-act'), false); assert.match(await text(a, '#nar-title'), /menyiapkan barisan/);
+  await a.click('#btn-act'); await c.click('#btn-act'); await until(async () => /^2 dari 2/.test(await text(b, '#act-hint')), 'Pemimpin melihat 2 pemain siap'); step('narator tampil; Pemimpin melihat siapa yang sudah siap');
+  const pose = (p, who) => p.evaluate((n) => [...window.__upacara.game.ceremony.chars.values()].find((x) => x.entry.name === n).player.pose, who);
+  await b.click('#btn-next'); let ms = await until(() => all(/Penghormatan/), 'sinkron Penghormatan'); step(`"Lanjut" terlihat di ketiga pemain dalam ${ms} ms`);
   if (process.env.UKUR) { for (const p of [a, b, c]) await p.evaluate(() => { window.__upacara.game.sm.render = () => {}; }); await until(() => all(/Laporan/), 'Laporan'); await b.click('#btn-next'); console.log('UKUR tanpa render:', await until(() => all(/Pengibaran/), 'x'), 'ms'); process.exit(0); }
+  assert.equal(await pose(b, 'Cici'), 'stand'); await c.keyboard.press('Escape'); await c.keyboard.press('Escape'); await c.evaluate(() => document.activeElement.blur()); await c.keyboard.press('Space'); await until(async () => await pose(b, 'Cici') === 'salute' && await pose(b, 'Ani') === 'stand', 'hormat Cici terlihat di Beni'); step('hormat (tombol Spasi) terlihat di layar pemain lain, yang belum menekan tetap berdiri');
   await b.click('#btn-pause'); await until(async () => (await Promise.all([a, b, c].map((p) => text(p, '#hud-status')))).every((t) => t === 'Dijeda'), 'jeda'); await b.click('#btn-resume'); step('jeda & lanjutkan sinkron');
   await until(() => all(/Laporan/), 'Laporan'); await b.click('#btn-next'); await until(() => all(/Pengibaran/), 'Pengibaran'); await shot(a, 'pengibaran');
   await b.click('#btn-pause'); await a.reload(); await vis(a, '#resume'); await a.click('#resume'); await vis(a, '#hud'); await until(async () => await all(/Pengibaran/) && (await text(a, '#hud-status')) === 'Dijeda', 'A kembali'); await b.click('#btn-resume'); step('refresh di tengah upacara: masuk kembali dan sinkron');

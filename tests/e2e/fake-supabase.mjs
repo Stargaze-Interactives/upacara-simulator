@@ -47,7 +47,13 @@ export async function startFake(port) {
 
   const wss = new WebSocketServer({ server: srv }), subs = new Set();
   wss.on('connection', (ws) => {
-    ws.on('message', (d) => {
+    ws.on('message', (d, bin) => {
+      if (bin) { // Broadcast biner dari realtime-js: teruskan ke pemain lain di topik yang sama
+        const L = [d[1], d[2], d[3], d[4], d[5]]; let o = 7; const [, , topic, event] = L.map((n) => { const t = d.subarray(o, o + n).toString(); o += n; return t; });
+        const payload = JSON.parse(d.subarray(o)); stat.broadcast = (stat.broadcast || 0) + 1;
+        for (const s of subs) if (s.ws !== ws && s.topic === topic) s.out(null, 'broadcast', { type: 'broadcast', event, payload });
+        return;
+      }
       const m = JSON.parse(d), arr = Array.isArray(m), [jr, ref, topic, event, payload] = arr ? m : [m.join_ref, m.ref, m.topic, m.event, m.payload];
       const out = (rf, ev, pl) => ws.readyState === 1 && ws.send(JSON.stringify(arr ? [jr, rf, topic, ev, pl] : { join_ref: jr, ref: rf, topic, event: ev, payload: pl }));
       if (event === 'phx_join') { const pc = (payload.config?.postgres_changes || []).map((c, i) => ({ ...c, id: i + 1 })); const s = { ws, topic, pc, out }; subs.add(s); ws.on('close', () => subs.delete(s)); out(ref, 'phx_reply', { status: 'ok', response: { postgres_changes: pc } }); out(null, 'system', { status: 'ok', extension: 'postgres_changes', message: 'Subscribed to PostgreSQL', channel: topic }); } else if (event === 'phx_leave') { for (const s of subs) if (s.ws === ws && s.topic === topic) subs.delete(s); out(ref, 'phx_reply', { status: 'ok', response: {} }); } else out(ref, 'phx_reply', { status: 'ok', response: {} });
