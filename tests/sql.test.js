@@ -26,7 +26,7 @@ before(async () => {
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;`);
-  for (const f of ['0001_init.sql', '0002_minigame_dan_perbaikan.sql'])
+  for (const f of ['0001_init.sql', '0002_minigame_dan_perbaikan.sql', '0003_main_sendiri.sql'])
     await db.exec(readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8'));
 });
 
@@ -72,8 +72,8 @@ test('pengibar dibatasi maksimal 3', async () => {
 
 test('start: wajib pemimpin manusia, hanya yang berwenang', async () => {
   const s2 = await rpc(C, 'create_session', 'Cici');
-  await fails(rpc(C, 'start_ceremony', s2.session_id), 'MISSING_ROLES:pemimpin');
   await rpc(D, 'join_session', s2.code, 'Dodi');
+  await fails(rpc(C, 'start_ceremony', s2.session_id), 'MISSING_ROLES:pemimpin');
   await rpc(D, 'claim_role', s2.session_id, 'pemimpin');
   await fails(rpc(U(9), 'start_ceremony', s2.session_id), 'NOT_MEMBER');
   await rpc(U(9), 'join_session', s2.code, 'Eko');
@@ -240,4 +240,15 @@ test('avatar tervalidasi; fungsi internal 0002 tertutup untuk klien', async () =
   for (const q of [`select public._puzzle_reader('${s}')`, `select public._puzzle_guard('${s}', array[1,2,3,4])`]) await assert.rejects(as(X(2), q), /permission denied/i);
   await assert.rejects(as(null, `select public.puzzle_submit('${s}', array[1,2,3,4])`), /permission denied/i);
   await assert.rejects(as(X(2), `update public.ceremony_state set puzzle_solved = true`), /permission denied/i);
+});
+
+test('0003 main sendirian: mulai tanpa Pemimpin; berdua tetap wajib', async () => {
+  const { session_id: s, code: k } = await rpc(X(3), 'create_session', 'Solo');
+  await rpc(X(3), 'claim_role', s, 'peserta'); await rpc(X(6), 'join_session', k, 'Bayu');
+  await fails(rpc(X(3), 'start_ceremony', s), 'MISSING_ROLES:pemimpin');
+  await offline(s, X(6)); await rpc(X(3), 'start_ceremony', s);
+  assert.equal((await sup('select status from sessions where id=$1', [s])).rows[0].status, 'running');
+  await sup(`update ceremony_state set stage_started_at = now() - interval '11 seconds' where session_id=$1`, [s]); await rpc(X(3), 'tick', s);
+  await rpc(X(3), 'advance_stage', s, (await state(s)).version); assert.equal((await state(s)).stage_idx, 2);
+  await assert.rejects(as(null, `select public.start_ceremony('${s}')`), /permission denied/i);
 });
