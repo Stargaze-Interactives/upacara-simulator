@@ -10,6 +10,7 @@ Repo ini lanjutan dari `phase2.upacara-simulator`, yang dibiarkan utuh sebagai a
 - **Minigame Pembukaan UUD 1945:** empat alinea diacak server, lalu diurutkan oleh **Pembaca UUD**. Bila peran itu kosong atau offline, pemain lain yang mengerjakan. Pemain lain melihat susunannya langsung.
 - **Pose dan arah hadap** per tahap: hormat tangan kanan, menunduk saat mengheningkan cipta, menarik tali bendera, membaca naskah.
 - **Pilihan karakter** putra/putri di lobi.
+- **Main sendirian** tidak wajib jadi Pemimpin Upacara; perannya dijalankan AI dan pembuat sesi yang menekan "Lanjut".
 - **Tanpa audio**, sesuai keputusan pemilik proyek (30 Des 2026).
 
 ## Bug Phase 2 yang diperbaiki
@@ -22,8 +23,8 @@ Repo ini lanjutan dari `phase2.upacara-simulator`, yang dibiarkan utuh sebagai a
 - Heartbeat pemain lain tidak lagi memicu muat ulang data.
 
 ## Setup database (Supabase)
-1. Proyek baru: jalankan `supabase/migrations/0001_init.sql`, lalu `0002_minigame_dan_perbaikan.sql` di **SQL Editor**.
-   Proyek yang sudah dipakai Phase 2: cukup jalankan `0002`, **satu kali**.
+1. Proyek baru: jalankan semua file di `supabase/migrations/` berurutan (`0001`, `0002`, `0003`) di **SQL Editor**.
+   Proyek yang sudah dipakai Phase 2: cukup jalankan `0002` **satu kali**, lalu `0003`.
 2. **Authentication → Sign In / Providers** → aktifkan **Anonymous Sign-Ins**.
 3. **Authentication → Rate Limits** → naikkan batas *anonymous sign-ins* (bawaan 30 per jam per IP) bila satu kelas memakai Wi-Fi yang sama.
 
@@ -52,15 +53,16 @@ npm run e2e
 ```
 `npm run e2e` memainkan satu upacara penuh dengan tiga pemain di browser terpisah (butuh Google Chrome).
 
-## Status uji (30 Desember 2026)
+## Status uji (31 Desember 2026)
 | Uji | Hasil |
 |---|---|
-| Logika klien | 9/9 lulus |
-| SQL migrasi 0001 + 0002 (PGlite) | 17/17 lulus |
-| Tiga pemain, lobi sampai selesai | 13/13 langkah lulus, **dengan server Supabase tiruan** |
+| Logika klien | 10/10 lulus |
+| SQL migrasi 0001–0003 (PGlite) | 18/18 lulus |
+| Tiga pemain, lobi sampai selesai | 14/14 langkah lulus, **dengan server Supabase tiruan** |
 | Build produksi | Sukses |
-| Supabase sungguhan dengan migrasi 0002 | **Belum diuji** |
-| Performa di laptop sungguhan | **Belum diuji** |
+| Supabase sungguhan, dua identitas pemain di satu laptop | Lulus (30 Des) |
+| Dua perangkat fisik berbeda | **Belum diuji** |
+| Performa di Intel UHD 620 | Rendah ±51 fps, Sedang ±30 fps |
 
 ## Urutan upacara
 Diatur di tabel `stages`; urutan sekarang hanya contoh, bukan prosedur resmi.
