@@ -104,7 +104,6 @@ SLEEVE = 0.80 if not ADULT else 0.86
 # ---- kulit terlihat ----
 def vis(f):
     p = V[f].mean(0); aw = armw(f).mean()
-    if FEM and aw > .5: return WM[f, idx['handL']].mean() + WM[f, idx['handR']].mean() > .12
     if aw > .5: return armt(p, side(p)) > SLEEVE - .32
     return p[1] > BP['neck'][1] - .055
 def visF(f):
@@ -132,13 +131,12 @@ def cloth(pred, off, extra=0):
     n = NT[used]; o = np.array([off(T[v], v) for v in used]); return P + n * o[:, None], faces, used
 def shirtpred(f):
     p = T[f].mean(0); aw = armw(f).mean()
-    if FEM and aw > .5: return WM[f, idx['handL']].mean() + WM[f, idx['handR']].mean() < .45
     if aw > .5: return armt(p, side(p)) < SLEEVE
     return p[1] > belt - .002 and p[1] < BP['neck'][1] + .012 
 def shirtoff(p, v):
     aw = armw(v); 
     if aw > .5:
-        t = armt(p, side(p)); return .010 + .013 * np.clip(t, 0, 1) - (.012 * np.clip((t - 1.5) / .4, 0, 1) if FEM else 0)
+        t = armt(p, side(p)); return .010 + .013 * np.clip(t, 0, 1)
     k = np.clip((p[1] - belt) / .12, 0, 1); return .008 + .009 * math.sin(k * math.pi / 2) * (1 if p[1] < BP['neck'][1] - .08 else .55)
 P, faces, used = cloth(shirtpred, shirtoff)
 if ADULT or True:  # kain jatuh longgar di atas sabuk
@@ -227,14 +225,14 @@ def nring(y, pad, tilt, n=36, gap=0):
     r = np.array(r)
     for _ in range(6): r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
     return r
-if not FEM:
+if True:
     y0 = nb[1] + .030
     rs = [nring(y0 - .035, .006, .034, gap=.12), nring(y0, .006, .036, gap=.16), nring(y0 + .002, .010, .037, gap=.16), nring(y0 - .022, .022, .048, gap=.10), nring(y0 - .034, .034, .056, gap=.20)]
     Pc, fc, uc = strip(rs, close=False); parts['collar'] = dict(P=Pc, faces=fc, uv=uc, w=near_w(Pc))
 # ---- dasi ----
 def front_z(x, y):
     q = torso[(abs(torso[:, 0] - x) < .03) & (abs(torso[:, 1] - y) < .025)]; return q[:, 2].max() if len(q) else None
-if not FEM and not ADULT:
+if not ADULT:
     y0 = nb[1] - .035; pr = [(0, .014, .014), (-.012, .017, .016), (-.026, .012, .010), (-.034, .013, .006), (-.12, .021, .005), (-.24, .030, .005), (-.262, .001, .005)]; Pt = []
     zc = None
     for dy, wd, dz in pr:
@@ -255,7 +253,7 @@ NB = normals(V, [f for f, g in zip(F, G) if g == 'body'])
 def hairline(p):
     t = np.clip((p[2] - (bz + Hd * .42)) / (Hd * .42), 0, 1); s = np.clip((bz + Hd * .42 - p[2]) / (Hd * .4), 0, 1)
     return (eyey + .002) + t ** 1.6 * .066 - s * .055
-if not FEM:
+if True:
     hf = sel('body', lambda f: WM[f, idx['head']].mean() > .6 and V[f].mean(0)[1] > hairline(V[f].mean(0)) and not (abs(V[f].mean(0)[0]) > .069 and V[f].mean(0)[1] < eyey + .022 and abs(V[f].mean(0)[2] - (bz + Hd * .44)) < .035))
     Ph, fh, uh = compact(V, hf); Ph0 = smooth(Ph, fh, 4, .5); rng = np.random.default_rng(3); o = []
     for i, p in enumerate(Ph0):
@@ -268,20 +266,58 @@ if not FEM:
             for q in u:
                 if q[0] < 0: q[0] += 2 * math.pi * 1.6
     parts['hair'] = dict(P=Ph, faces=fh, uv=uvh, w=np.tile(hb, (len(Ph), 1)))
+if FEM:  # rambut diikat: kuncir kuda + helaian di sisi wajah, digabung ke bagian 'hair'
+    h = parts['hair']; HP = [h['P']]; HF = list(h['faces']); HU = list(h['uv']); HW = [h['w']]; base_n = len(h['P'])
+    back = headc[abs(headc[:, 1] - (eyey - .004)) < .012]; zb0 = back[:, 2].min(); rg = np.random.default_rng(21)
+    def tube(C, rx_, ry_, n, lobes, w_of, seed=0):
+        global base_n
+        m = len(C); P_ = []; C = np.array(C)
+        for i_ in range(m):
+            t_ = C[min(i_ + 1, m - 1)] - C[max(i_ - 1, 0)]; t_ /= np.linalg.norm(t_); sx_ = np.cross([0, 0, 1.], t_) if abs(t_[2]) < .9 else np.array([1., 0, 0]); sx_ /= np.linalg.norm(sx_); sy_ = np.cross(t_, sx_)
+            for q_ in range(n):
+                a_ = 2 * math.pi * q_ / n; f_ = 1 + lobes * math.cos(a_ * 7 + i_ * .10 + seed) + lobes * .6 * math.cos(a_ * 12 - i_ * .07 + seed * 2)
+                P_.append(C[i_] + sx_ * math.cos(a_) * rx_[i_] * f_ + sy_ * math.sin(a_) * ry_[i_] * f_)
+        P_ = np.array(P_); fs = []; us = []
+        for i_ in range(m - 1):
+            for q_ in range(n):
+                q2 = (q_ + 1) % n; fs.append([base_n + i_ * n + q_, base_n + i_ * n + q2, base_n + (i_ + 1) * n + q2, base_n + (i_ + 1) * n + q_]); us.append([[q_ / n * 4, i_ / m], [(q_ + 1) / n * 4, i_ / m], [(q_ + 1) / n * 4, (i_ + 1) / m], [q_ / n * 4, (i_ + 1) / m]])
+        # arahkan muka ke luar
+        cc = C.mean(0); f0 = fs[(m // 2) * n]; g0 = [v - base_n for v in f0]; nn = np.cross(P_[g0[1]] - P_[g0[0]], P_[g0[3]] - P_[g0[0]])
+        if np.dot(nn, P_[g0[0]] - C[m // 2]) < 0: fs = [f[::-1] for f in fs]; us = [u[::-1] for u in us]
+        HP.append(P_); HF.extend(fs); HU.extend(us); HW.append(np.array([w_of(p_) for p_ in P_])); base_n += len(P_)
+    def tail_w(p_):
+        w_ = np.zeros(len(BN)); k_ = np.clip((nb[1] + .02 - p_[1]) / .16, 0, 1) * .55; w_[idx['head']] = 1 - k_; w_[idx['chest']] = k_; return w_
+    m = 15; C = []; rx_ = []; ry_ = []; ty = eyey + .012
+    for i_ in range(m):
+        t = i_ / (m - 1); y = ty + .012 * math.sin(min(t * 6, math.pi)) - .27 * max(0, t - .08) ** 1.12; z_ = zb0 + .004 - .055 * math.sin(min(t * 3.2, math.pi / 2)) + .020 * t
+        C.append([0, y, z_]); prof = np.interp(t, [0, .07, .13, .35, .62, .85, 1], [.024, .017, .021, .034, .032, .021, .003]); rx_.append(prof * 1.12); ry_.append(prof * .82)
+    tube(C, rx_, ry_, 26, .055, tail_w); tie_c = np.array(C[1]); tie_d = np.array(C[2]) - np.array(C[0]); tie_d /= np.linalg.norm(tie_d)
+    for sd in (1, -1):  # helaian depan telinga
+        C = []; rx_ = []; ry_ = []; n_ = 9
+        for i_ in range(n_):
+            t = i_ / (n_ - 1); y = eyey + .046 - t * .116; q_ = headc[(abs(headc[:, 1] - y) < .010) & (abs(headc[:, 2] - (bz + Hd * (.665 - .035 * t))) < .010) & (headc[:, 0] * sd > 0)]
+            xs = (abs(q_[:, 0]).max() if len(q_) else abs(C[-1][0]) - .003) + .0035 + .003 * math.sin(t * math.pi); C.append([sd * xs, y, bz + Hd * (.665 - .035 * t) + .004 * math.sin(t * 5)]); wd = np.interp(t, [0, .3, .75, 1], [.010, .0095, .006, .0012]); rx_.append(wd * .42); ry_.append(wd)
+        for i_ in range(1, n_ - 1): C[i_][0] = (C[i_ - 1][0] + 2 * C[i_][0] + C[i_ + 1][0]) / 4
+        tube(C, rx_, ry_, 8, .06, lambda p_: hb, seed=sd)
+    parts['hair'] = dict(P=np.concatenate(HP), faces=HF, uv=HU, w=np.concatenate(HW))
+    ax = np.cross(tie_d, [1., 0, 0]); rs = []
+    for k_ in range(9):  # ikat rambut
+        b_ = 2 * math.pi * k_ / 8; rs.append(np.array([tie_c + tie_d * .007 * math.sin(b_) + (np.array([1., 0, 0]) * math.cos(a_) * 1.15 + ax * math.sin(a_) * .92) * (.020 + .006 * math.cos(b_) + .0012 * math.cos(a_ * 9)) for a_ in np.arange(28) / 28 * 2 * math.pi]))
+    Pr, fr_, ur_ = strip(rs); parts['ribbon'] = dict(P=Pr, faces=fr_, uv=ur_, w=np.tile(hb, (len(Pr), 1)))
 up = headc[headc[:, 1] > eyey + .045]
 def hring(y, src, pad, n=40, tz=0):
     r = ring(y, src, pad, n, cz=hz); return r
 if True:  # peci (songkok) hitam
-    y1 = eyey + .040; base = hring(eyey + .058, up, .016 if not FEM else .02); rs = []
-    H = .092 if not FEM else .088
+    y1 = eyey + .040; base = hring(eyey + .058, up, .016); rs = []
+    H = .092
     for t, sx, dy in ((0, 1.0, 0), (.02, 1.012, 0), (.5, .985, 0), (.96, .95, 0), (1.0, .925, .002)):
         q = base.copy(); c = np.array([0, 0, hz]); q[:, [0, 2]] = (q[:, [0, 2]] - c[[0, 2]]) * [sx, sx] + c[[0, 2]]
         q[:, 1] = y1 + t * H + dy + (1 - t) * 0.012 * np.cos(np.arange(40) / 40 * 2 * math.pi) * 1.0 + t * .006 * np.cos(np.arange(40) / 40 * 2 * math.pi); rs.append(q)
     q = rs[-1].copy(); q[:, [0, 2]] = (q[:, [0, 2]] - [0, hz]) * .5 + [0, hz]; q[:, 1] -= .003; rs.append(q); q = q.copy(); q[:, [0, 2]] = (q[:, [0, 2]] - [0, hz]) * .02 + [0, hz]; rs.append(q)
     Pp, fp, uvp = strip(rs); parts['peci'] = dict(P=Pp, faces=fp, uv=uvp, w=np.tile(hb, (len(Pp), 1)))
 if True:  # topi sekolah
-    y1 = eyey + .050; base = hring(eyey + .058, up, .017 if not FEM else .021); rs = []; a = np.arange(40) / 40 * 2 * math.pi
-    CH = top + (.022 if not FEM else .026) - y1
+    y1 = eyey + .050; base = hring(eyey + .058, up, .017); rs = []; a = np.arange(40) / 40 * 2 * math.pi
+    CH = top + .022 - y1
     for t in (0, .15, .35, .55, .72, .86, .95, .995):
         k = math.sqrt(max(0, 1 - t ** 2.6)); q = base.copy(); q[:, [0, 2]] = (q[:, [0, 2]] - [0, hz]) * k + [0, hz]; q[:, 1] = y1 + t * CH + (1 - t) * .010 * np.cos(a); rs.append(q)
     Pq, fq, uq = strip(rs); parts['cap'] = dict(P=Pq, faces=fq, uv=uq, w=np.tile(hb, (len(Pq), 1)))
@@ -300,51 +336,6 @@ if True:  # topi sekolah
                 q = [lay * 5 * m + j * m + k, lay * 5 * m + (j + 1) * m + k, lay * 5 * m + (j + 1) * m + k + 1, lay * 5 * m + j * m + k + 1]; fv.append(q if lay == 0 else q[::-1])
     for k in range(n): fv.append([4 * m + k, 9 * m + k, 9 * m + k + 1, 4 * m + k + 1])
     parts['brim'] = dict(P=Pv, faces=fv, uv=[[[Pv[v][0] * 8, Pv[v][2] * 8] for v in f] for f in fv], w=np.tile(hb, (len(Pv), 1)))
-if FEM:  # kerudung putih
-    allv = np.concatenate([V[bodyv][[WM[i, idx['handL']] + WM[i, idx['handR']] + WM[i, idx['farmL']] + WM[i, idx['farmR']] < .1 for i in bodyv]], P]); allv = allv[allv[:, 1] > BP['chest'][1] - .02]
-    n = 64; m = 34; ytop = top + .020; ybot = BP['chest'][1] + .045; cz0 = hz; rows = []; prev = None; crown = None
-    for j in range(m):
-        t = j / (m - 1); y = ytop - (ytop - ybot) * (t ** 1.25 if t < 1 else 1); r = []
-        q = allv[abs(allv[:, 1] - y) < .022]; cz = cz0 
-        for k in range(n):
-            a = 2 * math.pi * k / n; d = np.array([math.sin(a), math.cos(a)])
-            pr = (q[:, [0, 2]] - [0, cz]); pj = pr @ d; pe = abs(pr @ np.array([d[1], -d[0]])); s = pj[(pe < .035) & (pj > 0)]; r.append((s.max() if len(s) else 0.02) + .013)
-        r = np.array(r)
-        for _ in range(2): r = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4
-        yc = eyey + .035
-        if y > yc:
-            if crown is None: crown = np.maximum(r, prev if prev is not None else r)
-        if y > yc: hc = np.linalg.norm(hring(eyey + .045, headc, .015, n)[:, [0, 2]] - [0, hz], axis=1); r = hc * math.sqrt(max(0, 1 - ((y - yc) / (ytop - yc)) ** 2.5)) + .001
-        if prev is not None and y < eyey - .02: r = np.maximum(r, prev * .955)
-        if prev is not None and y < yc: r = np.minimum(r, prev + .022)
-        prev = r; rows.append(np.array([[math.sin(2 * math.pi * k / n) * r[k], y, cz + math.cos(2 * math.pi * k / n) * r[k]] for k in range(n)]))
-    Pk, fk, uvk = strip(rows); mouthy = eyey - .062; fcy = eyey - .026; rx, ry = .0555, .069
-    yb = rows[-1][:, 1]
-    for k in range(n):  # tepi bawah meruncing di depan & belakang
-        a = 2 * math.pi * k / n; Pk[(m - 1) * n + k][1] -= .05 * max(0, math.cos(a)) ** 2 + .03 * max(0, -math.cos(a)) ** 2; Pk[(m - 2) * n + k][1] -= .025 * max(0, math.cos(a)) ** 2
-    e = lambda p: ((p[0]) / rx) ** 2 + ((p[1] - fcy) / ry) ** 2
-    for i, p in enumerate(Pk):  # rapatkan titik ke tepi bukaan wajah
-        if p[2] > hz + .02:
-            v = e(p)
-            if .60 < v < 1.45: s = 1 / math.sqrt(v); Pk[i] = [p[0] * s, fcy + (p[1] - fcy) * s, p[2]]
-    keep = [i for i, f in enumerate(fk) if not (Pk[f].mean(0)[2] > hz + .02 and e(Pk[f].mean(0)) < .97)]
-    fk = [fk[i][::-1] for i in keep]; uvk = [uvk[i][::-1] for i in keep]
-    crownfix = np.array([1.0 if i < 4 * n else 0.0 for i in range(len(Pk))]); Pk = smooth(Pk, fk, 3, .4, crownfix)
-    FBV = BVHTree.FromPolygons([Vector(p) for p in V[bodyv]], [[int(np.searchsorted(bodyv, v)) for v in f] for f, g in zip(F, G) if g == 'body'])
-    for i, p in enumerate(Pk):
-        if p[2] > hz + .01 and p[1] > fcy - ry * .72:
-            v = math.sqrt(e(p)); k = np.clip(1 - (v - 1) / .38, 0, 1); k = k * k * (3 - 2 * k)
-            if k > 0:
-                h = FBV.ray_cast(Vector((p[0], p[1], 1)), Vector((0, 0, -1)))
-                if h[0] is not None and h[0][2] > hz - .02:
-                    zt = h[0][2] + .006 + .006 * (1 - k); Pk[i][2] = p[2] * (1 - k) + min(zt, p[2]) * k
-    Pk = smooth(Pk, fk, 1, .3, crownfix)
-    w = near_w(Pk, 8)
-    for i, p in enumerate(Pk):
-        k = np.clip((p[1] - (nb[1] + .02)) / .06, 0, 1); w[i] = w[i] * (1 - k) + hb * k; ar = idx['uarmL'], idx['uarmR'], idx['farmL'], idx['farmR']
-        s = w[i][list(ar)].sum() * .6; w[i][list(ar)] *= .4; w[i][idx['chest']] += s
-    parts['hijab'] = dict(P=Pk, faces=fk, uv=uvk, w=w)
-    # tutup kepala bagian dalam (ciput)
 # ---- syal/hasduk merah putih utk paskibra ----
 # ---------- AO per titik ----------
 hide_ao = {'peci', 'cap', 'brim'}
@@ -419,7 +410,7 @@ def raster_skin():
     if not FEM: tint(np.exp(-((y - (eyey - .085)) / .03) ** 2) * (hd > .6) * (zz > hz) * (.10 if not ADULT else .2), (120, 92, 78))
     tint((hn > .6) * (.10 + noise(16, .12)), (190, 110, 86))
     # rambut tipis di kulit kepala
-    if not FEM:
+    if True:
         hl = (eyey + .002) + np.clip((zz - (bz + Hd * .42)) / (Hd * .42), 0, 1) ** 1.6 * .066 - np.clip((bz + Hd * .42 - zz) / (Hd * .4), 0, 1) * .055
         ear = (abs(x) > .069) & (y < eyey + .022) & (abs(zz - (bz + Hd * .44)) < .035)
         tint(np.clip((y - hl + .004) / .010, 0, 1) * (hd > .6) * (~ear) * .93, (26, 20, 18))
@@ -482,8 +473,8 @@ def img(name, im, noncol=False, q=88):
     return i
 nimg = img('folds', fn, True, 82)
 MAT = dict(skin=((1, 1, 1), .55, 'skin', 0), eyes=((1, 1, 1), .12, 'eyes', 0), shirt=((1, 1, 1), .85, 'shirt', .7), collar=((1, 1, 1), .85, None, 0), bottom=((.035, .055, .16), .85, None, .5), shoes=((.012, .012, .013), .38, None, 0), socks=((.85, .85, .85), .95, None, 0),
-           belt=((.015, .014, .014), .45, None, 0), buckle=((.75, .62, .3), .3, None, 0), tie=((.035, .055, .16), .7, None, 0), hair=((1, 1, 1), .5, 'hair', 0), peci=((.012, .012, .014), .95, None, 0), cap=((.035, .055, .16), .85, None, 0), brim=((.035, .055, .16), .8, None, 0), hijab=((.93, .93, .94), .85, None, .3))
-RATIO = dict(skin=.36, eyes=1, shirt=1, bottom=.8, shoes=.9, hijab=.62, peci=.8, cap=.8)
+           belt=((.015, .014, .014), .45, None, 0), buckle=((.75, .62, .3), .3, None, 0), tie=((.035, .055, .16), .7, None, 0), hair=((1, 1, 1), .5, 'hair', 0), peci=((.012, .012, .014), .95, None, 0), cap=((.035, .055, .16), .85, None, 0), brim=((.035, .055, .16), .8, None, 0), ribbon=((.035, .055, .16), .7, None, 0))
+RATIO = dict(skin=.36, eyes=1, shirt=1, bottom=.8, shoes=.9, peci=.8, cap=.8)
 tot = 0
 for name, d in parts.items():
     me = bpy.data.meshes.new(name); me.from_pydata([B(p) for p in d['P']], [], d['faces']); ob = bpy.data.objects.new(name, me); sceneC.objects.link(ob)
@@ -498,7 +489,7 @@ for name, d in parts.items():
     for p in me.polygons: p.use_smooth = True
     c, ro, t, ns = MAT[name]; m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value = (*c, 1); bs.inputs['Roughness'].default_value = ro
     if name == 'buckle': bs.inputs['Metallic'].default_value = 1
-    m.use_backface_culling = name not in ('hijab', 'collar', 'bottom', 'shirt', 'tie', 'socks')
+    m.use_backface_culling = name not in ('hair', 'collar', 'bottom', 'shirt', 'tie', 'socks')
     if t: tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = img(t, tex[t]); nt.links.new(tn.outputs[0], bs.inputs['Base Color'])
     if ns: tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = nimg; nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs[0].default_value = ns; nt.links.new(tn.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
     me.materials.append(m)
