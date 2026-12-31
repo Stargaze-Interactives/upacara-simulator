@@ -24,7 +24,7 @@ button.secondary{background:#34425f}
 .hud-top button{width:auto;margin:0;padding:5px 10px;font-size:.8rem;pointer-events:auto;background:#34425f}
 .hud-controls{position:absolute;bottom:10px;left:10px;background:rgba(10,16,28,.6);padding:6px 10px;border-radius:8px;font-size:.78rem}
 .label{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:rgba(0,0,0,.55);color:#fff;padding:1px 6px;border-radius:4px;font-size:.75rem;white-space:nowrap;pointer-events:none;z-index:4}
-.menu-card.wide{width:min(520px,94vw);max-height:92vh;overflow:auto;text-align:left}
+.menu-card.wide{width:min(520px,94vw);text-align:left}
 .menu-card.wide h2,.menu-card.wide h3{text-align:left}
 h3{margin:14px 0 6px;font-size:1rem}
 .or{font-size:.75rem;opacity:.6;margin:12px 0 0}
@@ -41,12 +41,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .dot.on{background:#4cd964}.dot.off{background:#e0a030}
 .stage-panel{position:absolute;top:10px;right:10px;width:min(330px,92vw);background:rgba(10,16,28,.72);padding:12px 14px;border-radius:10px;pointer-events:auto}
 #stage-title{font-weight:700}
-#stage-instr{font-size:.82rem;opacity:.85;margin:4px 0}
 #stage-time{font-size:.9rem;color:#ffd76a}
 #stage-bar{display:flex;gap:3px;margin:8px 0}
 #stage-bar span{flex:1;height:5px;border-radius:3px;background:#34425f}
 #stage-bar span.done{background:#d62828}#stage-bar span.cur{background:#ffd76a}
-.hud-btns button{margin:4px 4px 0 0;width:auto;padding:6px 12px;font-size:.85rem}
 #toasts{position:fixed;z-index:30;pointer-events:none;bottom:60px;right:10px;display:flex;flex-direction:column;gap:6px}
 .toast{background:rgba(10,16,28,.85);padding:7px 12px;border-radius:8px;font-size:.82rem}
 .hud-top{flex-wrap:wrap}
@@ -55,7 +53,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .avatar-row{display:flex;gap:8px;align-items:center;margin:12px 0 4px;font-size:.9rem}
 .avatar-row span{margin-right:auto}
 button.mini.chosen{background:#d62828}
-#puzzle{position:fixed;z-index:6;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,94vw);max-height:66vh;overflow:auto;background:rgba(14,20,32,.93);border:1px solid #3a4a72;border-radius:14px;padding:16px 18px;box-shadow:0 10px 40px #0008}
+#puzzle{pointer-events:auto;text-align:left;width:min(760px,94vw);min-height:0;flex:0 1 auto;overflow:auto;background:rgba(14,20,32,.93);border:1px solid #3a4a72;border-radius:14px;padding:16px 18px;box-shadow:0 10px 40px #0008}
 #puzzle h2{font-size:1.1rem}
 #pz-info,#pz-msg{font-size:.86rem;margin:4px 0 8px;opacity:.9;min-height:1.1em}
 #pz-msg.ok{color:#8fe39b;opacity:1}#pz-msg.no{color:#ffc37a;opacity:1}
@@ -68,7 +66,7 @@ button.mini.chosen{background:#d62828}
 #pz-list .mv{display:flex;flex-direction:column;gap:4px;flex:none}
 #pz-list .mv button{margin:0;width:34px;padding:3px 0;font-size:.8rem;background:#34425f}
 .pz-btns{display:flex;gap:8px}.pz-btns button{margin-top:12px}
-#pz-show{position:fixed;z-index:6;left:50%;bottom:16px;transform:translateX(-50%);width:auto}
+#pz-show{width:auto;margin:0}
 button:focus-visible,input:focus-visible,select:focus-visible,li:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
 .pz-foot{position:sticky;bottom:-16px;background:rgba(14,20,32,.97);margin:8px -18px -16px;padding:4px 18px 14px}
 @media(min-width:760px){.hud-top{max-width:calc(100% - 370px)}}
@@ -76,4 +74,91 @@ button:focus-visible,input:focus-visible,select:focus-visible,li:focus-visible{o
 #signature b,.creator b{color:#ffd76a;font-weight:700}
 #signature span{display:block;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
 .creator{font-size:1.05rem}
-@media(max-width:1180px){#puzzle:not(.hidden)~#signature{display:none}}
+
+
+/* ---- Bawah tengah: protokol, aksi, tombol ---- */
+html,body{overscroll-behavior:none}
+#game-canvas{touch-action:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.menu-card{max-height:94vh;max-height:94dvh;overflow:auto}
+.invite{margin:0 0 6px;padding:10px 12px;border-radius:8px;background:#3a2f12;color:#ffe3a0;font-size:.9rem}
+.invited #create,.invited .or{display:none}
+.stage-panel{width:min(330px,46vw);padding:9px 12px}
+.stage-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#stage-title{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage-time{font-size:.82rem;white-space:nowrap}
+#stage-bar{margin:7px 0 0}
+#dock{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);width:min(780px,96vw);max-height:80vh;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+#dock:has(#puzzle:not(.hidden)){bottom:3vh;max-height:86vh}
+#narrator{padding:9px 26px 11px;max-width:100%;border-radius:12px;background:rgba(10,16,28,.66);border-bottom:3px solid #d62828}
+#narrator b{display:block;font-size:1.4rem;line-height:1.22;text-wrap:balance}
+#narrator span{display:block;margin-top:2px;font-size:.92rem;color:#ffd76a}
+#narrator span:empty{display:none}
+#narrator.in{animation:say .45s ease-out}
+@keyframes say{from{opacity:0;transform:translateY(12px)}}
+#act-hint{margin:0;padding:3px 12px;border-radius:8px;background:rgba(10,16,28,.6);font-size:.9rem}
+#act-hint.good{color:#8fe39b;font-weight:700}
+#btn-act{position:relative;pointer-events:auto;width:auto;min-width:210px;min-height:58px;margin:0;padding:12px 30px;border-radius:30px;font-size:1.15rem;box-shadow:0 5px 0 #8f1717,0 10px 24px #0007}
+#btn-act:active{transform:translateY(3px);box-shadow:0 2px 0 #8f1717}
+#btn-act.done{background:#1f7d46;box-shadow:none;cursor:default}
+#btn-act.pull{width:104px;min-width:104px;height:104px;border-radius:50%;padding:0;margin:26px 0 20px}
+#btn-act .ring{display:none;position:absolute;inset:-3px;border:4px solid #fff;border-radius:50%;pointer-events:none}
+#btn-act.pull .ring{display:block}
+#btn-act.hit{animation:hit .25s}
+@keyframes hit{40%{background:#ffd76a;color:#22201b}}
+.dock-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.dock-btns button{pointer-events:auto;width:auto;margin:0;min-height:42px;padding:9px 18px;font-size:.95rem}
+#btn-next:not(.secondary){min-width:170px;font-size:1.05rem}
+.dock-btns .secondary{background:rgba(52,66,95,.92)}
+#pz-show{pointer-events:auto}
+#pz-msg:empty{display:none}
+@media(max-width:700px) and (max-height:700px){#dock:has(#puzzle:not(.hidden)) #narrator{display:none}}
+#hud:has(#puzzle:not(.hidden)) .hud-controls{display:none}
+@media(max-width:1100px){.hud-controls{display:none}#hud:not(.hidden)~#signature{display:none}}
+@media(max-width:900px),(max-height:500px){#signature{display:none}} /* nama pembuat tetap ada di kartu menu dan pengaturan */
+@media(pointer:coarse){.hud-controls{display:none}#pz-list .mv button{width:44px;min-height:36px}button.mini{min-height:38px;padding:7px 14px}}
+@media(prefers-reduced-motion:reduce){#narrator.in,#btn-act.hit{animation:none}}
+
+/* HP tegak */
+@media(max-width:700px){
+  .menu-card{padding:20px 18px}
+  .code-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .hud-top{top:max(8px,env(safe-area-inset-top));left:8px;right:8px;max-width:none;gap:8px;padding:6px 8px;font-size:.8rem}
+  .hud-top button{margin-left:auto}
+  #hud-players,#hud-status{display:none}
+  .stage-panel{top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:8px;right:8px;width:auto;padding:7px 10px}
+  #toasts{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 106px);left:8px;right:8px;align-items:center}
+  #dock{bottom:calc(9dvh + env(safe-area-inset-bottom));max-height:72dvh}
+  #dock:has(#puzzle:not(.hidden)){bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100dvh - 116px)}
+  #narrator{padding:8px 16px 10px}
+  #narrator b{font-size:1.15rem}#narrator span{font-size:.85rem}
+  #puzzle{padding:10px 12px}#puzzle h2{display:none}
+  .dock-btns{gap:6px}.dock-btns button{padding:9px 12px;font-size:.9rem}#btn-next:not(.secondary){min-width:124px;font-size:.95rem}
+  .pz-foot{bottom:-12px;margin:8px -12px -12px;padding:4px 12px 12px}
+}
+/* HP rebah */
+@media(max-height:500px){
+  .hud-top{top:6px;left:max(8px,env(safe-area-inset-left));padding:5px 8px;font-size:.78rem}
+  #hud-players,#hud-status{display:none}
+  .stage-panel{top:6px;right:max(8px,env(safe-area-inset-right));width:240px;padding:6px 10px}
+  #dock{bottom:5vh;gap:7px;max-height:84vh}
+  #dock:has(#puzzle:not(.hidden)){bottom:4px;max-height:calc(100vh - 52px);gap:5px}
+  #dock:has(#puzzle:not(.hidden)) #narrator,#puzzle h2{display:none}
+  #puzzle{padding:8px 12px}#pz-info{margin:0 0 6px}
+  #pz-list{display:grid;grid-template-columns:1fr 1fr}
+  .pz-foot{display:flex;align-items:center;gap:12px;bottom:-8px;margin:6px -12px -8px;padding:4px 12px 8px}
+  #pz-msg{flex:1;margin:0}.pz-btns button{margin-top:0;width:auto;padding:8px 14px}
+  #narrator{padding:5px 18px 7px}#narrator b{font-size:1.1rem}#narrator span{font-size:.82rem}
+  #btn-act{min-height:48px;padding:8px 26px}
+  #btn-act.pull{width:84px;min-width:84px;height:84px;margin:18px 0 12px}
+  .dock-btns button{min-height:38px;padding:6px 14px;font-size:.88rem}
+  #toasts{bottom:auto;top:52px;right:8px}
+}
+/* Laptop: ringkas tiga baris supaya keempat kartu terlihat tanpa menggulir */
+#pz-list .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;cursor:pointer}
+#pz-list .tx.open{-webkit-line-clamp:unset}
+/* Layar kecil: kartu lebih ringkas, tombol panah berdampingan */
+@media(max-width:700px),(max-height:500px){
+  #pz-list li{padding:7px 9px;font-size:.86rem;line-height:1.35}
+  #pz-list li{align-items:center}#pz-list .mv{flex-direction:row}#pz-list .mv button{width:40px;min-height:44px}
+  #pz-list .tx{-webkit-line-clamp:3}#pz-list .tx.open{-webkit-line-clamp:unset}
+}
