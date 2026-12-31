@@ -83,6 +83,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-se
 .menu-card{max-height:94vh;max-height:94dvh;overflow:auto}
 .invite{margin:0 0 6px;padding:10px 12px;border-radius:8px;background:#3a2f12;color:#ffe3a0;font-size:.9rem}
 .invited #create,.invited .or{display:none}
+.invited #code{margin-top:12px}.invited #join{background:#d62828}
 .stage-panel{width:min(330px,46vw);padding:9px 12px}
 .stage-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 #stage-title{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage-time{font-size:.82rem;white-space:nowrap}
