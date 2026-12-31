@@ -1,16 +1,17 @@
 import { $, el } from './dom.js';
-import { ROLE_LABELS } from '../ceremony/engine.js';
+import { ROLE_LABELS, commandLabel } from '../ceremony/engine.js';
 
 const STATUS = { lobby: 'Lobi', running: 'Berlangsung', paused: 'Dijeda', completed: 'Selesai', closed: 'Ditutup' };
 
 /** HUD saat upacara. DOM dibuat sekali; per frame hanya teks/lebar yang diperbarui. */
 export class CeremonyHUD {
-  constructor({ onNext, onPause, onResume, onReset, onSettings }) {
+  constructor({ onNext, onPause, onResume, onReset, onSettings, onView }) {
     this.root = $('hud');
     $('btn-next').addEventListener('click', onNext);
     $('btn-pause').addEventListener('click', onPause);
     $('btn-resume').addEventListener('click', onResume);
     $('btn-reset').addEventListener('click', () => { if (confirm('Hentikan upacara dan kembali ke lobi untuk semua pemain?')) onReset(); });
+    $('btn-view').addEventListener('click', onView);
     $('open-settings').addEventListener('click', onSettings);
     this._bar = null;
   }
@@ -30,19 +31,17 @@ export class CeremonyHUD {
     $('hud-players').textContent = `Pemain: ${players.length}`;
   }
 
-  update({ view, status, canControl, conn, stages, skip }) {
+  update({ view, status, canControl, commander, conn, stages, solved }) {
     $('hud-status').textContent = STATUS[status] ?? status;
     $('hud-conn').className = 'dot ' + (conn === 'online' ? 'on' : 'off');
     $('hud-conn').title = conn === 'online' ? 'Terhubung' : 'Menyambung ulang…';
     if (status === 'completed') {
       $('stage-title').textContent = 'Upacara selesai';
-      $('stage-instr').textContent = 'Terima kasih sudah mengikuti upacara. Upacara Simulator — Created by Harvey Jeremy, Stargaze Interactives.';
       $('stage-time').textContent = '';
     } else {
       $('stage-title').textContent = `${view.number}/${view.total} · ${view.stage.label}`;
-      $('stage-instr').textContent = view.stage.instruction;
       const s = view.remainingMs != null ? Math.ceil(view.remainingMs / 1000) : null;
-      $('stage-time').textContent = status === 'paused' ? 'Dijeda' : s != null ? `Sisa ${s} dtk` : 'Menunggu perintah';
+      $('stage-time').textContent = status === 'paused' ? 'Dijeda' : s != null ? `${s} dtk` : 'Menunggu';
     }
     if (!this._bar || this._bar.length !== stages.length) {
       const bar = $('stage-bar'); bar.replaceChildren();
@@ -53,11 +52,12 @@ export class CeremonyHUD {
       s.className = done ? 'done' : i === view.stage.idx ? 'cur' : '';
     });
     const manual = !view.auto && status === 'running';
-    $('btn-next').textContent = skip ? 'Lewati' : 'Lanjut';
+    $('btn-next').textContent = commander ? commandLabel(view.stage.key, solved) : 'Lanjut';
+    $('btn-next').classList.toggle('secondary', !commander || (view.stage.key === 'pembacaan_teks' && !solved));
     $('btn-next').classList.toggle('hidden', !(canControl && manual));
     $('btn-pause').classList.toggle('hidden', !(canControl && status === 'running'));
     $('btn-resume').classList.toggle('hidden', !(canControl && status === 'paused'));
     $('btn-reset').classList.toggle('hidden', !canControl);
-    $('btn-reset').textContent = status === 'completed' ? 'Kembali ke lobi' : 'Hentikan & ke lobi';
+    $('btn-reset').textContent = status === 'completed' ? 'Kembali ke lobi' : 'Hentikan';
   }
 }

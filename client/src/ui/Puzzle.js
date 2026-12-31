@@ -20,7 +20,7 @@ export class Puzzle {
     if (this.active && key === this.key) return;
     this.active = true; this.key = key; this.can = can; this.solved = state.puzzle_solved;
     $('pz-info').textContent = this.solved ? 'Susunan sudah benar. Silakan dibacakan, lalu Pemimpin menekan "Lanjut".'
-      : mine ? 'Tugasmu: urutkan keempat alinea. Seret kartu atau pakai tombol panah.' : reader ? `${reader.display_name} sedang menyusun alinea.` : 'Menunggu pemain untuk menyusun alinea.';
+      : mine ? `Tugasmu: urutkan keempat alinea. ${matchMedia('(pointer: coarse)').matches ? 'Pakai tombol panah, ketuk kartu untuk membaca lengkap.' : 'Seret kartu atau pakai tombol panah. Klik kartu untuk membaca lengkap.'}` : reader ? `${reader.display_name} sedang menyusun alinea.` : 'Menunggu pemain untuk menyusun alinea.';
     if (this.solved) this._msg('Benar! Keempat alinea sudah berurutan.', 'ok');
     else if (!mine && state.puzzle_attempts) this._msg(`Percobaan: ${state.puzzle_attempts}`);
     $('pz-check').classList.toggle('hidden', !can);
@@ -33,7 +33,7 @@ export class Puzzle {
   _render() {
     const list = $('pz-list'); list.replaceChildren();
     this.order.forEach((id, i) => {
-      const li = el('li', { class: this.can ? 'can' : '' }, el('span', { class: 'no' }, i + 1), el('span', { class: 'tx' }, ALINEA[id]));
+      const li = el('li', { class: this.can ? 'can' : '' }, el('span', { class: 'no' }, i + 1), el('span', { class: 'tx' + (this.open === id ? ' open' : ''), onclick: () => { this.open = this.open === id ? null : id; this._render(); } }, ALINEA[id]));
       if (this.can) {
         const b = (t, to, label) => el('button', { disabled: to < 0 || to > 3, 'aria-label': label, onclick: () => this._move(i, to) }, t);
         li.append(el('span', { class: 'mv' }, b('▲', i - 1, `Naikkan kartu ${i + 1}`), b('▼', i + 1, `Turunkan kartu ${i + 1}`)));

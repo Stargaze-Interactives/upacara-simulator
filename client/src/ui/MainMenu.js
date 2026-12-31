@@ -34,6 +34,14 @@ export class MainMenu {
     b.classList.toggle('hidden', !info);
     if (info) b.textContent = `Masuk kembali ke sesi ${info.code} sebagai ${info.name}`;
   }
+  /** Datang dari link undangan: kode sudah terisi, tinggal isi nama. */
+  setInvite(code, name) {
+    $('invite').classList.toggle('hidden', !code);
+    this.el.classList.toggle('invited', !!code);
+    if (!code) return;
+    $('invite').textContent = `Kamu diundang ke sesi ${code}. Isi nama, lalu tekan "Gabung sesi".`;
+    this.code.value = code; if (name && !this.name.value) this.name.value = name;
+  }
   error(m) { this.err.textContent = m; }
   show() { this.el.classList.remove('hidden'); }
   hide() { this.el.classList.add('hidden'); }

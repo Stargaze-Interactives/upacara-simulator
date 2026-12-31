@@ -12,7 +12,17 @@ export class Lobby {
     $('leave').addEventListener('click', onLeave);
     $('close').addEventListener('click', onClose);
     for (const a of ['siswa', 'siswi']) $(`avatar-${a}`).addEventListener('click', () => onAvatar(a));
-    $('copy-code').addEventListener('click', () => navigator.clipboard?.writeText($('lobby-code').textContent).then(() => { $('copy-code').textContent = 'Tersalin'; setTimeout(() => { $('copy-code').textContent = 'Salin'; }, 1500); }));
+    $('copy-code').addEventListener('click', () => navigator.clipboard?.writeText($('lobby-code').textContent).then(() => { $('copy-code').textContent = 'Tersalin'; setTimeout(() => { $('copy-code').textContent = 'Salin kode'; }, 1500); }));
+    $('invite-btn').addEventListener('click', () => this._invite());
+  }
+  /** Bagikan link yang langsung mengisi kode sesi. HP: menu bagikan bawaan; laptop: salin link. */
+  async _invite() {
+    const b = $('invite-btn'), code = $('lobby-code').textContent, url = `${location.origin}${location.pathname}?kode=${code}`;
+    const say = (t) => { b.textContent = t; setTimeout(() => { b.textContent = 'Undang teman'; }, 1800); };
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'Upacara Simulator', text: `Ayo ikut upacara di sesiku! Kode: ${code}`, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); say('Link tersalin'); } catch { prompt('Salin link undangan ini:', url); }
   }
   show() { this.el.classList.remove('hidden'); }
   hide() { this.el.classList.add('hidden'); }

@@ -1,5 +1,7 @@
+import { TOUCH } from '../game/SceneManager.js';
+
 const KEY = 'upacara.settings';
-const DEFAULTS = { quality: 'medium', sensitivity: 1 };
+const DEFAULTS = { quality: TOUCH ? 'low' : 'medium', sensitivity: 1 }; // HP mulai dari Rendah; bisa dinaikkan sendiri
 
 /** Preferensi tampilan lokal saja (tidak ada profil/progres pemain). */
 export class Settings {
