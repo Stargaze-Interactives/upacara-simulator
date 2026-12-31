@@ -1,6 +1,6 @@
 # Upacara Simulator
 
-Simulasi upacara bendera sekolah Indonesia, multiplayer, langsung di browser desktop.
+Simulasi upacara bendera sekolah Indonesia, multiplayer, langsung di browser HP atau laptop.
 Developed by **Stargaze Interactives** · Created by **Harvey Jeremy**
 
 Repo ini lanjutan dari `phase2.upacara-simulator`, yang dibiarkan utuh sebagai arsip.
@@ -11,6 +11,11 @@ Repo ini lanjutan dari `phase2.upacara-simulator`, yang dibiarkan utuh sebagai a
 - **Pose dan arah hadap** per tahap: hormat tangan kanan, menunduk saat mengheningkan cipta, menarik tali bendera, membaca naskah.
 - **Pilihan karakter** putra/putri di lobi.
 - **Main sendirian** tidak wajib jadi Pemimpin Upacara; perannya dijalankan AI dan pembuat sesi yang menekan "Lanjut".
+- **Aksi tiap peran:** hormat, siap, terima laporan, menundukkan kepala, dan menarik tali bendera mengikuti irama (Pengibar). Karakter pemain baru bergerak setelah tombol ditekan; pemain lain melihatnya langsung lewat Supabase Realtime *Broadcast* (tidak disimpan di database, jadi tidak perlu migrasi baru). Bendera selalu dibantu sampai puncak di akhir tahap.
+- **Teks protokol** dan semua tombol upacara di bawah tengah layar.
+- **HP:** kontrol sentuh (geser, cubit), tata letak tegak dan rebah, kualitas awal Rendah, layar dijaga tetap menyala bila didukung.
+- **Tiga kamera:** karakterku, bendera, lapangan. Pengibar otomatis melihat bendera saat menarik.
+- **Link undangan** `?kode=ABC123` dan gambar pratinjau (`client/public/og.jpg`) saat link dibagikan. Bila domain berubah, ganti alamat `og:` di `client/index.html`.
 - **Tanpa audio**, sesuai keputusan pemilik proyek (30 Des 2026).
 
 ## Bug Phase 2 yang diperbaiki
@@ -56,12 +61,13 @@ npm run e2e
 ## Status uji (31 Desember 2026)
 | Uji | Hasil |
 |---|---|
-| Logika klien | 10/10 lulus |
+| Logika klien | 14/14 lulus |
 | SQL migrasi 0001–0003 (PGlite) | 18/18 lulus |
-| Tiga pemain, lobi sampai selesai | 14/14 langkah lulus, **dengan server Supabase tiruan** |
+| Tiga pemain, lobi sampai selesai | 17/17 langkah lulus, **dengan server Supabase tiruan** |
 | Build produksi | Sukses |
 | Supabase sungguhan, dua identitas pemain di satu laptop | Lulus (30 Des) |
-| Dua perangkat fisik berbeda | **Belum diuji** |
+| Beberapa perangkat berbeda | Dicoba pemilik proyek (31 Des), sebelum versi HP |
+| Tampilan HP (tegak 390 dan 360, rebah 780) | Dicek di emulator Chrome, **belum di HP sungguhan** |
 | Performa di Intel UHD 620 | Rendah ±51 fps, Sedang ±30 fps |
 
 ## Urutan upacara
