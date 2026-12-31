@@ -29,6 +29,14 @@ test('missingRequiredRoles: pemain offline tidak dihitung', () => {
   assert.deepEqual(missingRequiredRoles([{ role_key: 'pemimpin', last_seen: old }], ['pemimpin'], now), ['pemimpin']);
   assert.deepEqual(missingRequiredRoles([], ['pemimpin', 'pembina'], now), ['pemimpin', 'pembina']);
 });
+test('main sendirian: peran wajib tidak dituntut, Pemimpin jadi AI', () => {
+  const now = t0 + 200000, on = new Date(now - 1000).toISOString(), off = new Date(now - 95000).toISOString();
+  const P = (user_id, last_seen, role_key = 'peserta') => ({ user_id, display_name: user_id, role_key, last_seen, joined_at: '2026-01-01T00:00:00Z' });
+  assert.deepEqual(missingRequiredRoles([P('a', on)], ['pemimpin'], now), []);
+  assert.deepEqual(missingRequiredRoles([P('a', on), P('b', off, 'pemimpin')], ['pemimpin'], now), []);
+  assert.deepEqual(missingRequiredRoles([P('a', on), P('b', on)], ['pemimpin'], now), ['pemimpin']);
+  assert.equal(buildRoster([P('a', on)]).find((r) => r.role === 'pemimpin').ai, true);
+});
 test('buildRoster: AI mengisi slot kosong, deterministik, manusia diutamakan', () => {
   const players = [
     { user_id: 'b', display_name: 'Beni', role_key: 'peserta', joined_at: '2026-01-01T00:00:02Z' },

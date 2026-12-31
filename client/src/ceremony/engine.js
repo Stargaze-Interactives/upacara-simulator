@@ -25,7 +25,11 @@ export function computeView(state, stages, status, serverNowMs) {
   };
 }
 
+/** Hanya satu pemain yang online? Main sendirian tidak perlu mengisi peran wajib. */
+export const isSolo = (players, nowMs, staleMs = STALE_MS) => players.filter((p) => nowMs - Date.parse(p.last_seen) < staleMs).length === 1;
+
 export function missingRequiredRoles(players, required, nowMs = Date.now(), staleMs = STALE_MS) {
+  if (isSolo(players, nowMs, staleMs)) return [];
   return required.filter((r) => !players.some((p) => p.role_key === r && nowMs - Date.parse(p.last_seen) < staleMs));
 }
 
@@ -52,7 +56,7 @@ export function buildRoster(players) {
     avatar: human ? human.avatar || 'siswa' : i % 2 ? 'siswi' : 'siswa',
   });
   const pem = by('pemimpin')[0];
-  push('pemimpin', pem, 0); // jika kosong tampil AI, tetapi start tetap menuntut manusia bila wajib
+  push('pemimpin', pem, 0); // kosong (main sendirian) → AI
   const pb = by('pembina')[0];
   push('pembina', pb, 0);
   push('pembaca', by('pembaca')[0], 0);
